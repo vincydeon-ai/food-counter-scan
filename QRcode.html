@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Food Counter Scan</title>
+  <style>
+    body { font-family: Arial; max-width: 400px; margin: 50px auto; text-align: center; padding: 20px; }
+    input { width: 90%; padding: 15px; font-size: 18px; margin: 10px 0; border: 2px solid #ddd; border-radius: 8px; }
+    button { background: #4CAF50; color: white; padding: 15px 30px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; }
+    #status { margin-top: 20px; padding: 15px; border-radius: 8px; font-weight: bold; }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .loading { background: #fff3cd; color: #856404; }
+  </style>
+</head>
+<body>
+  <h1>🍔 Food Counter Check-in</h1>
+  <p>Enter name to record scan:</p>
+  
+  <form id="scanForm">
+    <input type="text" id="name" placeholder="Vincy Pai" required maxlength="50">
+    <br><button type="submit">✅ Check-in</button>
+  </form>
+  
+  <div id="status"></div>
+
+  <script>
+    // Device ID (persists per device)
+    let deviceId = localStorage.getItem('deviceId');
+    if (!deviceId) {
+      deviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem('deviceId', deviceId);
+    }
+
+    document.getElementById('scanForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const timestamp = new Date().toISOString();
+      const statusEl = document.getElementById('status');
+      
+      statusEl.innerHTML = '⏳ Saving...';
+      statusEl.className = 'loading';
+      
+      try {
+        // ← REPLACE WITH YOUR WORKING APPS SCRIPT URL
+        const WEB_APP_URL = 'https://script.google.com/macros/s/YOUR_ID/exec';
+        
+        const response = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ name, timestamp, deviceId, counter: 'foodcounter' })
+        });
+        
+        const result = await response.text();
+        console.log('Server response:', result);  // Check F12 Console
+        
+        if (response.ok && result.includes('SUCCESS')) {
+          statusEl.innerHTML = `✅ Saved! ${name}<br>Time: ${new Date().toLocaleTimeString()}<br>Device: ${deviceId.slice(0,12)}...`;
+          statusEl.className = 'success';
+          document.getElementById('name').value = '';
+        } else {
+          statusEl.innerHTML = `❌ Error ${response.status}: ${result}`;
+          statusEl.className = 'error';
+        }
+      } catch (err) {
+        statusEl.innerHTML = `❌ Network error: ${err.message}`;
+        statusEl.className = 'error';
+      }
+    });
+  </script>
+</body>
+</html>
